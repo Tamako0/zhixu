@@ -1,0 +1,4 @@
+interface:
+  display_name: "知序项目维护"
+  short_description: "维护知序的 API 集成、页面组件架构与核心数据流"
+  default_prompt: "使用 $point3d-maintainer 按项目分层规范实现或审查这项改动。"
