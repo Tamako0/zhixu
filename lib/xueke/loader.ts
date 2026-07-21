@@ -350,7 +350,7 @@ export async function loadXuekeKnowledgePoints(subject: SubjectId, grade: number
   const context = await loadKnowledgeContext(subject, grade);
   const displayIds = includeAncestors(context.mappedIds, context.byId, false);
 
-  // 星图只取有教材依据的非分组节点，并在排序后限制数量以控制 WebGL 负载。
+  // 星图只取有教材依据的非分组节点；客户端再按分类渐进展开，移动端另设更小的可见上限。
   const candidates = context.tree
     .filter((node) => displayIds.has(node.id) && node.type !== "NODE")
     .sort(nodeOrder)

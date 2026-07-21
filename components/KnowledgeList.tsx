@@ -1,21 +1,19 @@
 "use client";
 
 import { GRADE_NAMES } from "@/data/meta";
-import { useKnowledgeTree } from "@/hooks/useKnowledgeTree";
-import type { KnowledgePoint, SubjectId, SubjectMeta } from "@/types/knowledge";
+import type { KnowledgeTreeController } from "@/hooks/useKnowledgeTree";
+import type { KnowledgePoint, SubjectMeta } from "@/types/knowledge";
 import { BookIcon, ChevronIcon, SearchIcon } from "./icons";
 
 interface KnowledgeListProps {
-  subjectId: SubjectId;
   subject: SubjectMeta;
   grade: number;
   selectedId: string | null;
+  tree: KnowledgeTreeController;
   onSelect: (point: KnowledgePoint) => void;
-  onPointCountChange?: (count: number | null) => void;
 }
 
-export function KnowledgeList({ subjectId, subject, grade, selectedId, onSelect, onPointCountChange }: KnowledgeListProps) {
-  const tree = useKnowledgeTree({ subjectId, grade, onPointCountChange });
+export function KnowledgeList({ subject, grade, selectedId, tree, onSelect }: KnowledgeListProps) {
   const { payload, status, errorMessage, query, expandedIds, searching, rows, pointCounts } = tree;
 
   return (
@@ -28,9 +26,9 @@ export function KnowledgeList({ subjectId, subject, grade, selectedId, onSelect,
             <p className="m-0 text-[12px] leading-6 text-[#788287]">按学科网知识体系浏览本教材映射的全部知识点，点击知识点可查看推荐练习。</p>
           </div>
           {payload ? (
-            <div className="rounded-xl border border-[#ddd9cf] bg-white px-4 py-3 text-right shadow-[0_8px_28px_rgba(28,42,52,0.05)]">
-              <strong className="block font-serif text-[24px] leading-none text-[#1c2a34]">{payload.pointCount}</strong>
-              <span className="mt-1 block text-[9px] tracking-[0.12em] text-[#8d9698]">可学习知识点</span>
+            <div className="rounded-xl border border-[#ddd9cf] bg-white px-4 py-3 text-right font-sans shadow-[0_8px_28px_rgba(28,42,52,0.05)]">
+              <strong className="block font-sans text-[25px] font-semibold leading-none tabular-nums tracking-[-0.04em] text-[#1c2a34]">{payload.pointCount}</strong>
+              <span className="mt-1 block text-[9px] tracking-[0.12em] text-[#8d9698]">完整树可学习知识点</span>
             </div>
           ) : null}
         </div>

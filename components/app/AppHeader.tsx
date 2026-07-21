@@ -8,7 +8,8 @@ import { SearchIcon } from "../icons";
 interface AppHeaderProps {
   subject: SubjectMeta;
   grade: number;
-  activePoints: KnowledgePoint[];
+  searchPoints: KnowledgePoint[];
+  searchScope: "星图精选" | "完整知识清单";
   loading: boolean;
   query: string;
   onQueryChange: (query: string) => void;
@@ -19,7 +20,8 @@ interface AppHeaderProps {
 export function AppHeader({
   subject,
   grade,
-  activePoints,
+  searchPoints,
+  searchScope,
   loading,
   query,
   onQueryChange,
@@ -30,12 +32,12 @@ export function AppHeader({
   const [activeSearchIndex, setActiveSearchIndex] = useState(0);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const normalizedQuery = query.trim().toLocaleLowerCase("zh-CN");
-  // 顶部搜索只作用于当前学科/年级已经加载到星图的精选节点，不代表全库搜索。
+  // 搜索数据由当前视图决定：星图使用精选节点，知识清单使用完整树，数量与可搜索范围保持一致。
   const searchResults = useMemo(
     () => normalizedQuery
-      ? activePoints.filter((point) => point.title.toLocaleLowerCase("zh-CN").includes(normalizedQuery)).slice(0, 8)
+      ? searchPoints.filter((point) => point.title.toLocaleLowerCase("zh-CN").includes(normalizedQuery)).slice(0, 8)
       : [],
-    [activePoints, normalizedQuery],
+    [normalizedQuery, searchPoints],
   );
   const searchVisible = searchOpen && normalizedQuery.length > 0;
 
@@ -98,16 +100,18 @@ export function AppHeader({
               setSearchOpen(false);
             }
           }}
-          placeholder={activePoints.length
-            ? `搜索${GRADE_NAMES[grade - 1]}${subject.name}星图中的 ${activePoints.length} 个知识点`
-            : `当前${GRADE_NAMES[grade - 1]}${subject.name}暂无可搜索知识点`}
-          aria-label={`搜索${GRADE_NAMES[grade - 1]}${subject.name}当前年级知识点`}
+          placeholder={loading
+            ? `正在加载${GRADE_NAMES[grade - 1]}${subject.name}${searchScope}…`
+            : searchPoints.length
+              ? `搜索${GRADE_NAMES[grade - 1]}${subject.name}${searchScope}中的 ${searchPoints.length} 个知识点`
+              : `当前${GRADE_NAMES[grade - 1]}${subject.name}${searchScope}暂无知识点`}
+          aria-label={`搜索${GRADE_NAMES[grade - 1]}${subject.name}${searchScope}`}
           role="combobox"
           aria-autocomplete="list"
           aria-expanded={searchVisible}
           aria-controls="global-search-results"
           aria-activedescendant={searchVisible && searchResults.length ? `global-search-result-${searchResults[activeSearchIndex]?.id}` : undefined}
-          disabled={loading || activePoints.length === 0}
+          disabled={loading || searchPoints.length === 0}
         />
         <kbd>⌘ K</kbd>
         {searchVisible ? (

@@ -48,7 +48,7 @@ export function getXuekeSettings(): XuekeSettings | null {
     appSecret,
     baseUrl: (process.env.XKW_API_BASE_URL?.trim() || "https://openapi.xkw.com").replace(/\/$/, ""),
     requestTimeoutMs: parsePositiveInteger(process.env.XKW_REQUEST_TIMEOUT_MS, 12_000),
-    maxPointsPerGrade: Math.min(parsePositiveInteger(process.env.XKW_MAX_POINTS_PER_GRADE, 24), 60),
+    maxPointsPerGrade: Math.min(parsePositiveInteger(process.env.XKW_MAX_POINTS_PER_GRADE, 60), 60),
     versionIds: parseVersionIds(process.env.XKW_VERSION_IDS),
   };
 }

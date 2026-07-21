@@ -70,58 +70,74 @@ function countPoints(nodes: KnowledgeTreeNode[]): Map<string, number> {
 interface UseKnowledgeTreeOptions {
   subjectId: SubjectId;
   grade: number;
-  onPointCountChange?: (count: number | null) => void;
+  enabled?: boolean;
 }
 
-export function useKnowledgeTree({ subjectId, grade, onPointCountChange }: UseKnowledgeTreeOptions) {
+interface TreeSnapshot {
+  cacheKey: string;
+  payload: KnowledgeTreePayload | null;
+  status: TreeStatus;
+  errorMessage: string;
+}
+
+export function useKnowledgeTree({ subjectId, grade, enabled = true }: UseKnowledgeTreeOptions) {
   const cacheKey = `${subjectId}:${grade}`;
-  const [payload, setPayload] = useState<KnowledgeTreePayload | null>(() => treeCache.get(cacheKey) ?? null);
-  const [status, setStatus] = useState<TreeStatus>(() => treeCache.has(cacheKey) ? "ready" : "loading");
-  const [errorMessage, setErrorMessage] = useState("");
+  const [snapshot, setSnapshot] = useState<TreeSnapshot>(() => {
+    const cached = treeCache.get(cacheKey) ?? null;
+    return {
+      cacheKey,
+      payload: cached,
+      status: cached ? "ready" : "loading",
+      errorMessage: "",
+    };
+  });
   const [retrySignal, setRetrySignal] = useState(0);
   const [query, setQuery] = useState("");
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const deferredQuery = useDeferredValue(query);
+  // 课程上下文切换后先屏蔽旧快照，避免完整树和顶部搜索短暂显示上一年级的数据。
+  const payload = snapshot.cacheKey === cacheKey ? snapshot.payload : null;
+  const status: TreeStatus = snapshot.cacheKey === cacheKey ? snapshot.status : "loading";
+  const errorMessage = snapshot.cacheKey === cacheKey ? snapshot.errorMessage : "";
 
   useEffect(() => {
     setQuery("");
+    // 完整树只在知识清单视图启用，保留原有按需加载策略。
+    if (!enabled) return;
+
     const cached = treeCache.get(cacheKey);
     if (cached) {
-      setPayload(cached);
-      setStatus("ready");
-      setErrorMessage("");
+      setSnapshot({ cacheKey, payload: cached, status: "ready", errorMessage: "" });
       return;
     }
 
     const controller = new AbortController();
-    setPayload(null);
-    setStatus("loading");
-    setErrorMessage("");
+    setSnapshot({ cacheKey, payload: null, status: "loading", errorMessage: "" });
 
     void fetchKnowledgeTree(subjectId, grade, { signal: controller.signal }).then((nextPayload) => {
       treeCache.set(cacheKey, nextPayload);
-      setPayload(nextPayload);
-      setStatus("ready");
+      setSnapshot({ cacheKey, payload: nextPayload, status: "ready", errorMessage: "" });
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
-      setPayload(null);
-      setStatus("error");
-      setErrorMessage(getApiErrorMessage(error, "完整知识树加载失败"));
+      setSnapshot({
+        cacheKey,
+        payload: null,
+        status: "error",
+        errorMessage: getApiErrorMessage(error, "完整知识树加载失败"),
+      });
     });
 
     return () => controller.abort();
-  }, [cacheKey, grade, retrySignal, subjectId]);
+  }, [cacheKey, enabled, grade, retrySignal, subjectId]);
 
   useEffect(() => {
     if (!payload) {
       setExpandedIds(new Set());
-      onPointCountChange?.(null);
       return;
     }
     // 初次只展开前两层，在“可浏览”与一次性 DOM 数量之间取平衡。
     setExpandedIds(collectExpandableIds(payload.roots, 2));
-    onPointCountChange?.(payload.pointCount);
-  }, [cacheKey, onPointCountChange, payload]);
+  }, [cacheKey, payload]);
 
   const filteredRoots = useMemo(() => payload ? filterTree(payload.roots, deferredQuery) : [], [deferredQuery, payload]);
   const allExpandableIds = useMemo(() => payload ? collectExpandableIds(payload.roots) : new Set<string>(), [payload]);
@@ -157,3 +173,5 @@ export function useKnowledgeTree({ subjectId, grade, onPointCountChange }: UseKn
     toggleNode,
   };
 }
+
+export type KnowledgeTreeController = ReturnType<typeof useKnowledgeTree>;

@@ -5,11 +5,12 @@
 ```text
 app/page.tsx
 └── KnowledgeApp
+    ├── useKnowledgeTree（进入清单时启用）
     ├── AppHeader
     ├── ContextBar
     ├── WorkspaceNavigation
     ├── GraphWorkspace → KnowledgeGraph
-    ├── KnowledgeList → useKnowledgeTree
+    ├── KnowledgeList（消费共享的完整树控制器）
     ├── QuestionPanel → useRecommendedQuestions
     └── AiTutor → useAiConversation
         ├── AiChatMessage → MarkdownMessage
@@ -29,14 +30,18 @@ app/page.tsx
 
 ## 三类搜索
 
-- 顶部搜索：只搜索当前学科、当前年级已加载到星图的精选点。
+- 顶部搜索：星图视图搜索当前年级精选点；知识清单视图搜索同一份完整树数据，并显示与清单统计一致的数量。
 - 知识清单搜索：搜索当前学科、当前年级完整树，并保留祖先路径。
+- 完整清单统计：显示完整树中全部可学习 point 数量，不与星图精选数量混用。
 - 浏览器没有跨所有学科/年级的全局索引；不要把占位文案写成全库搜索。
 
 ## 3D 星图不变量
 
 - `gradeY = (grade - 5) * GRADE_GAP`，因此低年级在下、高年级在上。
-- 年级节点位于中心主干，知识点按最多 8 个一环分布。
+- 年级节点位于中心主干；分类半径随分类数和展开数动态外扩，知识点按自身密度拆分为多环扇形并加入纵深错层。
+- 年级主干和九个年级节点始终可见；`GraphWorkspace` 保存当前学科的展开年级集合，已按需加载的多个年级分支可同时渲染。
+- 当前年级与展开集合是两个概念：当前年级决定搜索、题目和 AI 上下文，展开集合只决定星图可见分支；切换学科时展开集合重置。
+- 分类默认收起；桌面端可以展开多个分类，移动端只保留一个分类且最多渲染 24 个具体知识点。收起年级时同步清除其分类展开状态。
 - `OrbitControls` 允许旋转、缩放和平移并保留用户操作后的状态。
 - `resetSignal` 是唯一的显式相机重置信号。
 - 移动端竖向滑块改变场景 group 的 Y 偏移，不修改相机旋转。
